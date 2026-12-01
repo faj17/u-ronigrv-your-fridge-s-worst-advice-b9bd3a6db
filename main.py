@@ -82,6 +82,15 @@ def check_ends_cleanly(text):
     return None
 
 
+def check_no_consecutive_repeat(text):
+    # A repeated word back-to-back reads like a stutter, not advice.
+    words = text.split()
+    for previous, current in zip(words, words[1:]):
+        if previous.lower() == current.lower():
+            return "entry repeats a word consecutively: %s" % current
+    return None
+
+
 # Every gate check, in the order it runs. Adding a check here is the only
 # change needed to tighten the gate.
 CHECKS = (
@@ -92,6 +101,7 @@ CHECKS = (
     check_first_person_voice,
     check_no_worn_gag,
     check_ends_cleanly,
+    check_no_consecutive_repeat,
 )
 
 
@@ -108,6 +118,12 @@ def validate(text):
 
 
 def write_entry(text, path="/output/entry.txt"):
+    # Guard the sink itself: never write a blank or multi-line entry,
+    # even if a caller bypasses validate().
+    if not text or not text.strip():
+        raise ValueError("refusing to write a blank entry")
+    if "\n" in text or "\r" in text:
+        raise ValueError("refusing to write a multi-line entry")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
